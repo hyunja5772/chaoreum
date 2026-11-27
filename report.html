@@ -132,14 +132,33 @@ function draw(DATA) {
     var wrap = el('div', 'chart-wrap'); tc.appendChild(wrap);
     wrap.appendChild(lineChart(ex));
     var tw = el('div', 'table-wrap'), tb = el('table');
-    tb.innerHTML = '<thead><tr><th>날짜</th><th>시험</th><th>점수</th><th>반 평균</th></tr></thead>';
+    var hasGrade = ex.some(function (e) { return e.cuts; });
+    tb.innerHTML = '<thead><tr><th>날짜</th><th>시험</th><th>점수</th>' + (hasGrade ? '<th>등급</th>' : '') + '<th>반 평균</th></tr></thead>';
     var body = el('tbody');
     ex.slice().reverse().forEach(function (e) {
       var tr = el('tr');
-      [e.date, e.name, e.score + ' / ' + e.total, e.classAvg + '%'].forEach(function (v) { tr.appendChild(el('td', null, v)); });
+      [e.date, e.name, e.score + ' / ' + e.total].concat(hasGrade ? [e.grade ? e.grade + '등급' : '—'] : []).concat([e.classAvg + '%'])
+        .forEach(function (v) { tr.appendChild(el('td', null, v)); });
       body.appendChild(tr);
     });
     tb.appendChild(body); tw.appendChild(tb); tc.appendChild(tw);
+    // 등급컷 (시험 탭 '등급컷'이 있는 시험만, 100점 기준)
+    var cutEx = ex.filter(function (e) { return e.cuts; });
+    if (cutEx.length) {
+      tc.appendChild(el('h2', null, '등급컷'));
+      var n = cutEx.reduce(function (m, e) { return Math.max(m, e.cuts.length); }, 0);
+      var cw = el('div', 'table-wrap'), ct = el('table'), head = '<thead><tr><th>시험</th>';
+      for (var g = 1; g <= n; g++) head += '<th>' + g + '등급</th>';
+      ct.innerHTML = head + '</tr></thead>';
+      var cb = el('tbody');
+      cutEx.slice().reverse().forEach(function (e) {
+        var tr = el('tr'); tr.appendChild(el('td', null, e.name));
+        for (var g = 0; g < n; g++) tr.appendChild(el('td', null, e.cuts[g] != null ? e.cuts[g] + '점' : ''));
+        cb.appendChild(tr);
+      });
+      ct.appendChild(cb); cw.appendChild(ct); tc.appendChild(cw);
+      tc.appendChild(el('p', 'empty', '100점 만점 기준, 그 점수 이상이면 해당 등급이에요.'));
+    }
   }
 
   function lineChart(list) {
